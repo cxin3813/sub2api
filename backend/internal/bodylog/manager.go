@@ -285,12 +285,12 @@ func (m *Manager) writeManifest(r Record, reclaim bool) error {
 		err = os.Rename(temp, target) // #nosec G703 -- both paths use the validated record directory and constant basenames.
 	}
 	if err != nil {
-		_ = os.Remove(temp)
+		_ = os.Remove(temp) // #nosec G703 -- failed temporary manifest in the UUID-validated owned record directory.
 		m.used.Add(-int64(len(raw)))
 		return err
 	}
 	m.used.Add(-previous)
-	if dirFile, openErr := os.Open(dir); openErr == nil {
+	if dirFile, openErr := os.Open(dir); openErr == nil { // #nosec G703 -- recordPath accepts only canonical UUIDs beneath the owned root.
 		err = dirFile.Sync()
 		_ = dirFile.Close()
 	}
