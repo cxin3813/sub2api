@@ -307,3 +307,23 @@ and rollup fields/defaults were checked explicitly. No historical migration file
 was rewritten for this release. Deployment recovery uses a retained application
 image, a full schema snapshot, affected-table data and configuration snapshots;
 these targeted snapshots are not a full current database/body backup.
+
+## Fork images built in GitHub Actions
+
+Run the manual **Fork image** workflow on the intended main commit. It runs
+backend unit tests (excluding the external Aliyun CAPTCHA tests), Body Log race
+regressions and frontend tests/type checking, builds the existing root Dockerfile,
+verifies the embedded version and commit, and publishes
+`ghcr.io/cxin3813/sub2api:sha-<full-commit>`. Build caches stay on GitHub runners.
+The workflow also retains the same verified runtime image as a three-day Actions
+artifact; downloading it does not require local Go/Node compilation.
+
+Deploy only a successful run matching the intended commit. Prefer pulling its
+reported GHCR digest, then verify `/app/sub2api --version` before replacing the
+application container. Private packages require a registry credential with
+read:packages; repository authentication alone does not grant that scope.
+Alternatively download the authenticated Actions runtime artifact with `gh run
+download`, decompress it into `docker load`, and verify its embedded commit.
+Neither delivery path rebuilds the image locally. Retain the running image for
+rollback and recreate only the application. Existing local build caches are not
+removed by this workflow.
