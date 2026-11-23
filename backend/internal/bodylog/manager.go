@@ -257,7 +257,7 @@ func (m *Manager) writeManifest(r Record, reclaim bool) error {
 	}
 	target := filepath.Join(dir, "manifest.json")
 	var previous int64
-	if st, err := os.Stat(target); err == nil {
+	if st, err := os.Stat(target); err == nil { // #nosec G703 -- recordPath requires a canonical UUID; the basename is a constant.
 		previous = st.Size()
 	}
 	if !m.reserve(int64(len(raw))) {
@@ -270,7 +270,7 @@ func (m *Manager) writeManifest(r Record, reclaim bool) error {
 		m.used.Add(int64(len(raw)))
 	}
 	temp := filepath.Join(dir, "manifest.next")
-	f, err := os.OpenFile(temp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600)
+	f, err := os.OpenFile(temp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0600) // #nosec G703 -- canonical UUID directory under the owned root and a constant basename.
 	if err == nil {
 		_, err = f.Write(raw)
 		if err == nil {
@@ -282,7 +282,7 @@ func (m *Manager) writeManifest(r Record, reclaim bool) error {
 		}
 	}
 	if err == nil {
-		err = os.Rename(temp, target)
+		err = os.Rename(temp, target) // #nosec G703 -- both paths use the validated record directory and constant basenames.
 	}
 	if err != nil {
 		_ = os.Remove(temp)

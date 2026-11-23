@@ -583,12 +583,13 @@ func (p *parser) event(v map[string]any, path string) bool {
 			block := object(v["content_block"])
 			kind := text(block["type"])
 			item := Item{Role: "assistant", Kind: "message", Text: text(block["text"]), Source: path}
-			if kind == "tool_use" {
+			switch kind {
+			case "tool_use":
 				item.Kind, item.CallID, item.Name = "tool_call", text(block["id"]), text(block["name"])
 				if len(object(block["input"])) > 0 {
 					item.Arguments = text(block["input"])
 				}
-			} else if kind == "thinking" {
+			case "thinking":
 				item.Kind, item.Text = "reasoning", text(block["thinking"])
 			}
 			p.put(key, item, false)

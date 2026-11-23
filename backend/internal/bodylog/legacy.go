@@ -74,7 +74,7 @@ func (m *Manager) legacySettingsCompatibility() gin.HandlerFunc {
 					envelope["data"], _ = json.Marshal(data)
 					raw, err := json.Marshal(envelope)
 					if err == nil {
-						buffer.Buffer.Reset()
+						buffer.Reset()
 						_, _ = buffer.Buffer.Write(raw)
 					}
 				}
