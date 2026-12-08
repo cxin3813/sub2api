@@ -191,7 +191,11 @@ func TestZstdParseFailuresPreserveRawArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer encoder.Close()
+	t.Cleanup(func() {
+		if err := encoder.Close(); err != nil {
+			t.Error(err)
+		}
+	})
 	for _, tc := range []struct {
 		name   string
 		data   []byte
