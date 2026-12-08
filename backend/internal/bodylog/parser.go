@@ -10,6 +10,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/klauspost/compress/zstd"
 )
 
 const parseBudget = 32 << 20
@@ -97,7 +99,7 @@ func (m *Manager) Parse(ctx context.Context, r Record, bodyID string, cursor, li
 	if b.State != "complete" && b.State != "empty" && b.State != "partial" {
 		result.State, result.Reason = "partial", b.State
 	}
-	if len(p.items) == 0 && b.Saved > 0 {
+	if len(p.items) == 0 && b.Saved > 0 && p.parseError == "" {
 		result.State = "unsupported"
 		if b.Saved > parseBudget {
 			result.State, result.Reason = "partial", "parse_budget_exceeded"
@@ -155,6 +157,24 @@ func (m *Manager) parseBody(ctx context.Context, r Record, bodyID string) (*pars
 		return nil, err
 	}
 	data := raw.Bytes()
+	if strings.EqualFold(strings.TrimSpace(body.Encoding), "zstd") {
+		decoder, err := zstd.NewReader(bytes.NewReader(data), zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
+		if err != nil {
+			p.parseError = "content_decoding_failed"
+			return p, nil
+		}
+		decoded, err := io.ReadAll(io.LimitReader(decoder, parseBudget+1))
+		decoder.Close()
+		if err != nil {
+			p.parseError = "content_decoding_failed"
+			return p, nil
+		}
+		if len(decoded) > parseBudget {
+			p.parseError = "decoded_parse_budget_exceeded"
+			return p, nil
+		}
+		data = decoded
+	}
 	switch {
 	case body.ContentType == "application/x-bodylog-ws":
 		p.protocol, p.stream = "websocket", true

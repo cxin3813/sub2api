@@ -20,6 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/bodylog"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	pluginv1 "github.com/Wei-Shaw/sub2api/pkg/pluginapi/v1"
 )
@@ -965,7 +966,9 @@ func (m *PluginManager) RoundTripOpenAIOAuth(ctx context.Context, request *http.
 	if !route.runtime.beginRequest() {
 		return nil, true, errors.New("OpenAI OAuth 插件正在停止")
 	}
-	response, err := route.runtime.roundTrip(ctx, request, proxyURL, account)
+	response, err := bodylog.ObserveHTTP(request, account.ID, func(observed *http.Request) (*http.Response, error) {
+		return route.runtime.roundTrip(ctx, observed, proxyURL, account)
+	})
 	if err != nil {
 		route.runtime.finishRequest()
 		if route.runtime.client.Exited() {

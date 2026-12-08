@@ -2,7 +2,9 @@ package bodylog
 
 import (
 	"bufio"
+	"bytes"
 	"context"
+	"github.com/klauspost/compress/zstd"
 	"strings"
 	"testing"
 )
@@ -181,5 +183,43 @@ func TestProtocolCompletionIndependentOfCaptureEOF(t *testing.T) {
 	parsed, err := m.Parse(t.Context(), row, row.Bodies[0].ID, 0, 50)
 	if err != nil || parsed.ProtocolState != "completed" || parsed.CaptureState != "partial" || parsed.State != "ready" {
 		t.Fatalf("completion evidence conflated: %+v %v", parsed, err)
+	}
+}
+
+func TestZstdParseFailuresPreserveRawArchive(t *testing.T) {
+	encoder, err := zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer encoder.Close()
+	for _, tc := range []struct {
+		name   string
+		data   []byte
+		reason string
+	}{
+		{"invalid", []byte("not zstd"), "content_decoding_failed"},
+		{"budget", encoder.EncodeAll(bytes.Repeat([]byte("a"), parseBudget+1), nil), "decoded_parse_budget_exceeded"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := testManager(t, nil)
+			s := m.Begin(nil, "upstream_http", "POST", "/v1/responses")
+			sink := s.Body("upstream_request", "application/json", "zstd", nil)
+			_, _ = sink.Write(tc.data)
+			sink.Finish(true)
+			s.End(200, nil)
+			r := s.Snapshot()
+			parsed, err := m.Parse(context.Background(), r, r.Bodies[0].ID, 0, 50)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if parsed.State != "partial" || parsed.Reason != tc.reason {
+				t.Fatalf("unexpected parse: %+v", parsed)
+			}
+			var raw bytes.Buffer
+			_, err = m.WriteBody(context.Background(), r, r.Bodies[0].ID, &raw, 0, 0)
+			if err != nil || !bytes.Equal(tc.data, raw.Bytes()) {
+				t.Fatalf("raw archive changed: %v", err)
+			}
+		})
 	}
 }

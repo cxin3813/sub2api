@@ -327,3 +327,18 @@ download`, decompress it into `docker load`, and verify its embedded commit.
 Neither delivery path rebuilds the image locally. Retain the running image for
 rollback and recreate only the application. Existing local build caches are not
 removed by this workflow.
+
+## Upstream 0.2.28 compatibility (2026-12-08)
+
+The Codex request-compression path is observed after its final zstd encoding.
+Plugin requests are observed at the selected plugin dispatch instead, so plugins
+still receive uncompressed input and an unhandled plugin probe does not create
+an extra exchange. Raw archives retain the exact encoded outbound bytes and
+Content-Encoding; the reading view decodes zstd within the existing 32 MiB parse
+budget and a bounded decoder window. Invalid or oversized decoded content reports
+a partial reading result while raw viewing/download remains unchanged.
+
+WebSocket output observation runs after upstream's tool-name and model-metadata
+rewrites. Dependency injection retains the Body Log manager and upstream's new
+handler dependency. The upstream channel-monitor migration extends the provider
+constraint with Ollama Cloud; it does not rewrite existing rows.
