@@ -207,6 +207,7 @@ func provideCleanup(
 		openAIAutoReset,
 		promptAudit,
 		pluginManager,
+		bodyLogs,
 	).Cleanup
 }
 

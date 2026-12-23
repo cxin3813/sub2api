@@ -22,7 +22,13 @@ The directory must be empty on first use or already belong to this module
 (`.bodylog-v2`). Files use mode `0600`; directories use `0700`.
 
 This backend is for a single application instance. Keep its database and
-file directory together when backing up or restoring it. A database-only backup
+file directory together when backing up or restoring it. On Sub2API 0.2.32
+and newer, set `SUB2API_NO_SUPERVISOR=1` when using this backend. Deploy by
+replacing the application container rather than overlapping two workers with
+upstream's process-level blue-green reload. The workers would otherwise share
+an archive directory while maintaining independent recovery and retention state.
+
+A database-only backup
 contains references, not the new body data. A future shared object-store backend
 must preserve private references, access checks, incremental reads and deletion
 semantics; no S3 upload backend is included in this version.
